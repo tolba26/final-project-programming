@@ -41,16 +41,12 @@
             Folder layout:
               - 6 core folders (pure Java game logic, no JavaFX):
                   core, vehicles, vehicle-types, track, track-objects, race
-              - javafx-ui: everything JavaFX (screens, drawing, sound, CSS) + module-info.java
+              - javafx-ui: everything JavaFX (screens, drawing, sound) + module-info.java
             javafx-ui is the main source folder (it holds module-info.java);
             the 6 core folders are added below by build-helper-maven-plugin.
         -->
         <sourceDirectory>javafx-ui</sourceDirectory>
         <resources>
-            <resource>
-                <directory>javafx-ui/styles</directory>
-                <includes><include>*.css</include></includes>
-            </resource>
             <resource>
                 <directory>javafx-ui/sound</directory>
                 <includes><include>*.wav</include></includes>

@@ -3,7 +3,6 @@ package com.racing;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -11,6 +10,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
+import java.util.function.Consumer;
 
 // HudPanel: lap, speed and timer of each player on screen
 public class HudPanel {
@@ -26,14 +26,16 @@ public class HudPanel {
     private final Label[] timerLabels = new Label[2];
     private final Label[] lapLabels = new Label[2], checkpointLabels = new Label[2];
     private final Label[] speedLabels = new Label[2], statusLabels = new Label[2];
-    private final ProgressBar[] speedBars = new ProgressBar[2];
+    private final Theme.Bar[] speedBars = new Theme.Bar[2];
+    private final boolean[] boostShown = new boolean[2];
     private final int[] lastKnownLaps = new int[2];
 
     // countdown and lap message
-    private final Label countdownLabel = label("countdown", "");
+    private final Label countdownLabel = Theme.label("");
     private final Circle[] lights = new Circle[3];
     private final VBox countdownBox = new VBox(6);
-    private final Label messageLabel = label("race-message", "");
+    private final Label messageLabel = label(RaceTheme::raceMessage, "");
+    private boolean goShown;
     private double messageTimer;
 
     // build hud
@@ -41,15 +43,16 @@ public class HudPanel {
         this.race = race;
 
         // top bar
-        VBox center = new VBox(2, label("hud-small", "ESC pause  |  F3 gates"), Sound.createButton());
+        VBox center = new VBox(2, label(RaceTheme::hudSmall, "ESC pause  |  F3 gates"), Sound.createButton());
         center.setAlignment(Pos.CENTER);
-        root.getStyleClass().add("hud");
+        RaceTheme.hud(root);
         root.getChildren().addAll(createPlayerBox(race.getPlayer(0)), spacer(), center,
                 spacer(), createPlayerBox(race.getPlayer(1)));
 
         // countdown lights
+        RaceTheme.countdown(countdownLabel, false);
         HBox lightRow = new HBox();
-        lightRow.getStyleClass().add("traffic-light");
+        RaceTheme.trafficLight(lightRow);
         lightRow.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         for (int i = 0; i < lights.length; i++) {
             lights[i] = new Circle(13);
@@ -73,9 +76,9 @@ public class HudPanel {
     public Label getMessageLabel() { return messageLabel; }
 
     // label helper
-    private static Label label(String styleClass, String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
+    private static Label label(Consumer<Label> style, String text) {
+        Label label = Theme.label(text);
+        style.accept(label);
         return label;
     }
 
@@ -89,27 +92,24 @@ public class HudPanel {
     // player box
     private VBox createPlayerBox(Player player) {
         int i = player.getIndex();
-        String color = "p" + player.getNumber();
+        int number = player.getNumber();
 
         // name and timer row
-        Label name = label("hud-name", "P" + player.getNumber() + "  " + player.getName());
-        name.getStyleClass().add(color + "-text");
-        timerLabels[i] = label("hud-timer", "00:00.00");
-        HBox titleRow = new HBox(10, name, label("hud-small", player.getVehicle().getName()),
-                label("hud-small", "TIME"), timerLabels[i]);
+        Label name = label(l -> RaceTheme.hudName(l, number), "P" + number + "  " + player.getName());
+        timerLabels[i] = label(RaceTheme::hudTimer, "00:00.00");
+        HBox titleRow = new HBox(10, name, label(RaceTheme::hudSmall, player.getVehicle().getName()),
+                label(RaceTheme::hudSmall, "TIME"), timerLabels[i]);
 
         // lap and status row
-        lapLabels[i] = label("hud-lap", "");
-        checkpointLabels[i] = label("hud-small", "");
-        statusLabels[i] = label("hud-status", "");
+        lapLabels[i] = label(RaceTheme::hudLap, "");
+        checkpointLabels[i] = label(RaceTheme::hudSmall, "");
+        statusLabels[i] = label(RaceTheme::hudStatus, "");
         statusLabels[i].setMinWidth(Region.USE_PREF_SIZE);
         HBox lapRow = new HBox(12, lapLabels[i], checkpointLabels[i], statusLabels[i]);
 
         // speed row
-        speedBars[i] = new ProgressBar(0);
-        speedBars[i].setPrefWidth(190);
-        speedBars[i].getStyleClass().add(color + "-bar");
-        speedLabels[i] = label("hud-speed", "");
+        speedBars[i] = Theme.createBar(190, 14, Theme.barFill(number));
+        speedLabels[i] = label(RaceTheme::hudSpeed, "");
         HBox speedRow = new HBox(8, speedBars[i], speedLabels[i]);
         speedRow.setAlignment(Pos.CENTER_LEFT);
 
@@ -117,7 +117,7 @@ public class HudPanel {
         titleRow.setAlignment(Pos.BASELINE_LEFT);
         lapRow.setAlignment(Pos.BASELINE_LEFT);
         VBox box = new VBox(3, titleRow, lapRow, speedRow);
-        box.getStyleClass().addAll("hud-player", color);
+        RaceTheme.hudPlayer(box, number);
         return box;
     }
 
@@ -162,14 +162,15 @@ public class HudPanel {
 
         // speed bar
         double speed = Math.abs(vehicle.getSpeed());
-        speedBars[i].setProgress(Math.min(1.0, speed / vehicle.getMaxSpeed()));
+        Theme.setBar(speedBars[i], Math.min(1.0, speed / vehicle.getMaxSpeed()));
         speedLabels[i].setText(Math.round(speed * GameUtils.PIXELS_TO_KMH) + " km/h");
 
         // status and boost style
         statusLabels[i].setText(statusText(player));
-        var styles = speedBars[i].getStyleClass();
-        if (vehicle.isBoosting() && !styles.contains("boosting")) styles.add("boosting");
-        if (!vehicle.isBoosting()) styles.remove("boosting");
+        if (vehicle.isBoosting() != boostShown[i]) {
+            boostShown[i] = vehicle.isBoosting();
+            Theme.boostBar(speedBars[i], boostShown[i]);
+        }
     }
 
     // status text
@@ -204,7 +205,10 @@ public class HudPanel {
             countdownLabel.setScaleX(scale);
             countdownLabel.setScaleY(scale);
             countdownBox.setOpacity(1);
-            countdownLabel.getStyleClass().remove("go");
+            if (goShown) {
+                goShown = false;
+                RaceTheme.countdown(countdownLabel, false);
+            }
             int redLights = 4 - (int) Math.ceil(timer);
             for (int i = 0; i < lights.length; i++) {
                 lights[i].setFill(i < redLights ? Color.web("#ff1744") : Color.web("#3a0d0d"));
@@ -214,7 +218,10 @@ public class HudPanel {
             countdownLabel.setScaleX(1.5);
             countdownLabel.setScaleY(1.5);
             countdownBox.setOpacity(Math.max(0, 1 - race.getRaceTime() / 0.8));
-            if (!countdownLabel.getStyleClass().contains("go")) countdownLabel.getStyleClass().add("go");
+            if (!goShown) {
+                goShown = true;
+                RaceTheme.countdown(countdownLabel, true);
+            }
             for (Circle light : lights) light.setFill(Color.web("#00e676"));
         }
     }
