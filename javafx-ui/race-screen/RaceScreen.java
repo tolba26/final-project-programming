@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 // RaceScreen: game loop, keyboard, drawing and popups of the race
 public class RaceScreen {
@@ -76,14 +77,14 @@ public class RaceScreen {
 
         // hud and popups
         hud = new HudPanel(race);
-        pauseOverlay = overlay(280, label("overlay-title", "PAUSED"),
+        pauseOverlay = overlay(280, label(RaceTheme::overlayTitle, "PAUSED"),
                 button("Resume", this::togglePause), button("Restart", this::restartRace),
                 button("Back to Menu", this::backToMenu));
         pauseOverlay.setVisible(false);
         winnerOverlay.setVisible(false);
         StackPane area = new StackPane(new Group(world), hud.getCountdownNode(),
                 hud.getMessageLabel(), pauseOverlay, winnerOverlay);
-        area.getStyleClass().add("game-area");
+        RaceTheme.raceBackground(area);
         area.setMinSize(0, 0);
         area.widthProperty().addListener((obs, before, after) -> fitWorld(area));
         area.heightProperty().addListener((obs, before, after) -> fitWorld(area));
@@ -91,7 +92,7 @@ public class RaceScreen {
         // screen layout
         root.setTop(hud.getNode());
         root.setCenter(area);
-        root.getStyleClass().add("race-root");
+        RaceTheme.raceBackground(root);
     }
 
     // getter
@@ -200,13 +201,12 @@ public class RaceScreen {
         Player winner = race.getWinner();
 
         // winner name
-        Label name = label("winner-name", winner.getDisplayName());
-        name.getStyleClass().add("p" + winner.getNumber() + "-text");
+        Label name = label(l -> RaceTheme.winnerName(l, winner.getNumber()), winner.getDisplayName());
         // result lines
         VBox results = new VBox(4);
         results.setAlignment(Pos.CENTER);
         for (Player player : race.getPlayers()) {
-            results.getChildren().add(label("result-line", "P" + player.getNumber() + " " + player.getName()
+            results.getChildren().add(label(RaceTheme::resultLine, "P" + player.getNumber() + " " + player.getName()
                     + "   laps " + player.getLapsCompleted() + "/" + race.getTotalLaps()
                     + "   best lap " + GameUtils.formatTime(player.getBestLapTime())
                     + "   respawns " + player.getRespawnCount()));
@@ -217,26 +217,25 @@ public class RaceScreen {
         buttons.setAlignment(Pos.CENTER);
 
         // show popup
-        Label title = label("overlay-title", "WINNER!");
-        title.getStyleClass().add("winner-title");
+        Label title = label(RaceTheme::winnerTitle, "WINNER!");
         winnerOverlay.getChildren().setAll(overlay(460, title, name,
-                label("winner-time", "Total race time: " + GameUtils.formatTime(winner.getFinishTime())),
+                label(RaceTheme::winnerTime, "Total race time: " + GameUtils.formatTime(winner.getFinishTime())),
                 results, buttons));
         winnerOverlay.setVisible(true);
         restart.requestFocus();
     }
 
     // label helper
-    private static Label label(String styleClass, String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
+    private static Label label(Consumer<Label> style, String text) {
+        Label label = Theme.label(text);
+        style.accept(label);
         return label;
     }
 
     // button helper
     private static Button button(String text, Runnable action) {
         Button button = new Button(text);
-        button.getStyleClass().add("overlay-button");
+        RaceTheme.overlayButton(button);
         button.setMaxWidth(Double.MAX_VALUE);
         button.setOnAction(event -> {
             action.run();
@@ -248,12 +247,12 @@ public class RaceScreen {
     // popup layer helper
     private static StackPane overlay(double minWidth, Node... content) {
         VBox panel = new VBox(12, content);
-        panel.getStyleClass().add("overlay-panel");
+        RaceTheme.overlayPanel(panel);
         panel.setAlignment(Pos.CENTER);
         panel.setMinWidth(minWidth);
         panel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         StackPane layer = new StackPane(panel);
-        layer.getStyleClass().add("dimmer");
+        RaceTheme.dimmer(layer);
         return layer;
     }
 
