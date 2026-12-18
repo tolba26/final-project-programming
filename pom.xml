@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    pom.xml = the "recipe" Maven uses to build the project.
+    It says: which Java version we use, which libraries we need (JavaFX),
+    and how to run the game (mvn javafx:run).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.racing</groupId>
+    <artifactId>top-down-racing</artifactId>
+    <version>1.0</version>
+    <name>Top-Down Racing</name>
+
+    <properties>
+        <!-- We write Java 17 code (works on Java 17, 21 or newer) -->
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <javafx.version>21.0.5</javafx.version>
+    </properties>
+
+    <dependencies>
+        <!-- JavaFX: windows, buttons, shapes, animation timer -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <!--
+            Folder layout:
+              - 6 core folders (pure Java game logic, no JavaFX):
+                  core, vehicles, vehicle-types, track, track-objects, race
+              - javafx-ui: everything JavaFX (screens, drawing, sound, CSS) + module-info.java
+            javafx-ui is the main source folder (it holds module-info.java);
+            the 6 core folders are added below by build-helper-maven-plugin.
+        -->
+        <sourceDirectory>javafx-ui</sourceDirectory>
+        <resources>
+            <resource>
+                <directory>javafx-ui/styles</directory>
+                <includes><include>*.css</include></includes>
+            </resource>
+            <resource>
+                <directory>javafx-ui/sound</directory>
+                <includes><include>*.wav</include></includes>
+            </resource>
+            <resource>
+                <directory>javafx-ui/images</directory>
+                <includes><include>*.png</include></includes>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>team-source-folders</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration>
+                            <sources>
+                                <source>core</source>
+                                <source>vehicles</source>
+                                <source>vehicle-types</source>
+                                <source>track</source>
+                                <source>track-objects</source>
+                                <source>race</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+
+            <!-- Lets you start the game with:  mvn javafx:run  -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>com.racing/com.racing.Main</mainClass>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
