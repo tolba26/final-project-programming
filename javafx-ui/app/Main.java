@@ -24,10 +24,6 @@ public class Main extends Application {
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
         scene = new Scene(new StackPane(), Math.min(1440, screen.getWidth() - 20),
                 Math.min(900, screen.getHeight() - 40));
-        // load css files
-        for (String css : new String[]{"/common.css", "/menu.css", "/race.css"}) {
-            scene.getStylesheets().add(Main.class.getResource(css).toExternalForm());
-        }
 
         // mute key
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {

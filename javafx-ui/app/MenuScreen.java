@@ -6,7 +6,6 @@ import javafx.scene.Group;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -22,6 +21,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 // MenuScreen: vehicle selection menu before the race
 public class MenuScreen {
@@ -56,16 +56,16 @@ public class MenuScreen {
     private final TextField[] nameFields = new TextField[2];
     private final List<ComboBox<VehicleType>> vehicleBoxes = new ArrayList<>();
     private final StackPane[] previews = new StackPane[2];
-    private final ProgressBar[][] statBars = new ProgressBar[2][3];
+    private final Theme.Bar[][] statBars = new Theme.Bar[2][3];
     private final Label[][] statValues = new Label[2][3];
     private final Label[] specialLabels = new Label[2];
 
     // build menu layout
     public MenuScreen(Main app) {
         // title
-        VBox titleBox = new VBox(6, label("menu-title", "TOP-DOWN RACING"),
+        VBox titleBox = new VBox(6, label(Theme::menuTitle, "TOP-DOWN RACING"),
                 Images.view("flag", 324, 18),
-                label("menu-subtitle", "Choose your vehicles, pick the laps, and race!"));
+                label(Theme::menuSubtitle, "Choose your vehicles, pick the laps, and race!"));
         titleBox.setAlignment(Pos.CENTER);
 
         // cards row
@@ -79,11 +79,10 @@ public class MenuScreen {
 
         // scroll wrapper
         ScrollPane scroll = new ScrollPane(content);
-        scroll.setFitToWidth(true);
-        scroll.setFitToHeight(true);
-        scroll.getStyleClass().add("menu-scroll");
+        Theme.menuScroll(scroll);
+        Theme.menuBackground(content);
         root.setCenter(scroll);
-        root.getStyleClass().add("menu-root");
+        Theme.menuBackground(root);
     }
 
     // getter
@@ -103,25 +102,27 @@ public class MenuScreen {
     }
 
     // label helper
-    private static Label label(String styleClass, String text) {
-        Label label = new Label(text);
-        label.getStyleClass().add(styleClass);
+    private static Label label(Consumer<Label> style, String text) {
+        Label label = Theme.label(text);
+        style.accept(label);
         label.setWrapText(true);
         return label;
     }
 
     // player card
     private VBox createPlayerCard(int i, VehicleType startVehicle) {
-        String color = "p" + (i + 1);
+        int number = i + 1;
 
         // name field
         nameFields[i] = new TextField("Player " + (i + 1));
         nameFields[i].setPromptText("Your name");
+        Theme.field(nameFields[i]);
 
         // vehicle dropdown
         ComboBox<VehicleType> vehicleBox = new ComboBox<>();
         vehicleBoxes.add(vehicleBox);
         vehicleBox.getItems().addAll(VehicleType.values());
+        Theme.combo(vehicleBox);
         vehicleBox.setMaxWidth(Double.MAX_VALUE);
         vehicleBox.setValue(startVehicle);
         vehicleBox.setOnAction(event -> {
@@ -131,7 +132,7 @@ public class MenuScreen {
 
         // preview box
         previews[i] = new StackPane();
-        previews[i].getStyleClass().add("preview");
+        Theme.preview(previews[i]);
         previews[i].setPrefHeight(120);
 
         // stat bars
@@ -139,27 +140,25 @@ public class MenuScreen {
         stats.setHgap(8);
         stats.setVgap(6);
         for (int row = 0; row < 3; row++) {
-            statBars[i][row] = new ProgressBar();
-            statBars[i][row].setPrefWidth(140);
-            statBars[i][row].getStyleClass().add(color + "-bar");
-            statValues[i][row] = new Label();
+            statBars[i][row] = Theme.createBar(140, 14, Theme.barFill(number));
+            statValues[i][row] = Theme.label("");
             statValues[i][row].setMinWidth(80);
-            Label statName = new Label(STAT_NAMES[row]);
+            Label statName = Theme.label(STAT_NAMES[row]);
             statName.setMinWidth(90);
             stats.addRow(row, statName, statBars[i][row], statValues[i][row]);
         }
 
         // special effect text
-        specialLabels[i] = label("special-text", "");
+        specialLabels[i] = label(Theme::specialText, "");
         specialLabels[i].setMinHeight(40);
 
         // assemble card
-        Label title = label("card-title", "PLAYER " + (i + 1));
-        title.getStyleClass().add(color + "-text");
-        VBox card = new VBox(10, title, new Label("Name"), nameFields[i],
-                new Label("Vehicle"), vehicleBox, previews[i], stats, specialLabels[i],
-                label("keys-text", KEYS_TEXT[i]));
-        card.getStyleClass().addAll("player-card", color);
+        Label title = label(Theme::cardTitle, "PLAYER " + number);
+        Theme.playerText(title, number);
+        VBox card = new VBox(10, title, Theme.label("Name"), nameFields[i],
+                Theme.label("Vehicle"), vehicleBox, previews[i], stats, specialLabels[i],
+                label(Theme::keysText, KEYS_TEXT[i]));
+        Theme.playerCard(card, number);
         showVehicle(i);
         return card;
     }
@@ -171,9 +170,9 @@ public class MenuScreen {
         Vehicle sample = type.createVehicle();
 
         // stat values
-        statBars[i][0].setProgress(sample.getMaxSpeed() / BAR_MAX_SPEED);
-        statBars[i][1].setProgress(sample.getAcceleration() / BAR_MAX_ACCELERATION);
-        statBars[i][2].setProgress(sample.getHandling());
+        Theme.setBar(statBars[i][0], sample.getMaxSpeed() / BAR_MAX_SPEED);
+        Theme.setBar(statBars[i][1], sample.getAcceleration() / BAR_MAX_ACCELERATION);
+        Theme.setBar(statBars[i][2], sample.getHandling());
         statValues[i][0].setText(Math.round(sample.getMaxSpeed() * GameUtils.PIXELS_TO_KMH) + " km/h");
         statValues[i][1].setText(String.valueOf(Math.round(sample.getAcceleration())));
         statValues[i][2].setText(Math.round(sample.getHandling() * 100) + " %");
@@ -196,7 +195,7 @@ public class MenuScreen {
             ToggleButton button = new ToggleButton(String.valueOf(laps));
             button.setUserData(laps);
             button.setToggleGroup(lapsGroup);
-            button.getStyleClass().add("lap-button");
+            Theme.lapButton(button);
             button.setSelected(laps == 3);
             button.setOnAction(event -> Sound.CLICK.play());
             lapButtons.getChildren().add(button);
@@ -208,7 +207,7 @@ public class MenuScreen {
 
         // start button
         Button startButton = new Button("START RACE");
-        startButton.getStyleClass().add("start-button");
+        Theme.startButton(startButton);
         startButton.setDefaultButton(true);
         startButton.setOnAction(event -> {
             app.startRace();
@@ -216,10 +215,10 @@ public class MenuScreen {
         });
 
         // assemble column
-        VBox center = new VBox(18, label("card-title", "NUMBER OF LAPS"), lapButtons, startButton,
-                Sound.createButton(), label("rules-text", RULES));
+        VBox center = new VBox(18, label(Theme::cardTitle, "NUMBER OF LAPS"), lapButtons, startButton,
+                Sound.createButton(), label(Theme::rulesText, RULES));
         center.setAlignment(Pos.TOP_CENTER);
-        center.getStyleClass().add("center-card");
+        Theme.centerCard(center);
         return center;
     }
 }
