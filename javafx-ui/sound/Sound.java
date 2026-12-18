@@ -64,7 +64,7 @@ public enum Sound {
     public static Button createButton() {
         Button button = new Button();
         button.textProperty().bind(Bindings.when(muted).then("SOUND: OFF (M)").otherwise("SOUND: ON (M)"));
-        button.getStyleClass().add("sound-button");
+        Theme.soundButton(button);
         button.setOnAction(event -> {
             toggleMute();
             CLICK.play();
