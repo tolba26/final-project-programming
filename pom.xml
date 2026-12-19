@@ -57,6 +57,33 @@
             </resource>
         </resources>
         <plugins>
+            <!-- IDE builds can leave classes outside com.racing in this layout.
+                 A class in the unnamed package prevents JavaFX module startup. -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>3.2.0</version>
+                <executions>
+                    <execution>
+                        <id>remove-misplaced-classes</id>
+                        <phase>initialize</phase>
+                        <goals><goal>clean</goal></goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.outputDirectory}</directory>
+                                    <includes><include>**/*.class</include></includes>
+                                    <excludes>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>com/racing/**</exclude>
+                                    </excludes>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>build-helper-maven-plugin</artifactId>
